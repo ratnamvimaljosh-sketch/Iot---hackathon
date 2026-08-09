@@ -1,1 +1,653 @@
- josh
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>hashira | Premium Tech Store</title>
+  <meta name="description" content="Discover premium electronic devices, notebooks, smartphones, and entertainment systems.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              light: '#2563eb',
+              dark: '#3b82f6',
+              bgLight: '#f8fafc',
+              bgDark: '#090d16'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+    .glass {
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(12px);
+    }
+    .dark .glass {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 min-h-screen transition-colors duration-300 font-sans pb-16 md:pb-0">
+
+  <!-- TOP STICKY HEADER -->
+  <header class="sticky top-0 z-40 glass border-b border-slate-200/50 dark:border-slate-800/50 transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      
+      <!-- LOGO -->
+      <a href="#" onclick="navigateTo('home')" class="flex items-center gap-2 text-xl font-bold tracking-tight">
+        <span class="bg-gradient-to-r from-blue-600 to-indigo-500 text-white px-2.5 py-1 rounded-lg">h</span>
+        <span class="text-slate-800 dark:text-white">hashira</span>
+      </a>
+
+      <!-- SEARCH BAR -->
+      <div class="hidden md:flex flex-1 max-w-md relative">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+          <i class="fa-solid fa-magnifying-glass text-sm"></i>
+        </div>
+        <input type="text" id="global-search" oninput="handleSearchSuggestions(this.value)" placeholder="Search models, brands, categories..." class="w-full pl-9 pr-4 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-full text-sm border border-transparent focus:border-blue-500 focus:outline-none transition-all">
+        <!-- Suggestion dropdown -->
+        <div id="search-suggestions" class="hidden absolute top-11 left-0 right-0 glass border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 overflow-hidden"></div>
+      </div>
+
+      <!-- DESKTOP NAV -->
+      <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="#" onclick="navigateTo('catalog')" class="hover:text-blue-500 transition">Shop</a>
+        <a href="#" onclick="navigateTo('comparison')" class="hover:text-blue-500 transition flex items-center gap-1">Compare <span id="compare-badge" class="hidden bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span></a>
+      </nav>
+
+      <!-- RIGHT UTILITIES -->
+      <div class="flex items-center gap-4">
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full" aria-label="Toggle Theme">
+          <i id="theme-icon" class="fa-solid fa-moon"></i>
+        </button>
+
+        <!-- Wishlist -->
+        <button onclick="navigateTo('wishlist')" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full relative">
+          <i class="fa-regular fa-heart text-lg"></i>
+          <span id="wishlist-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 flex items-center justify-center rounded-full font-bold">0</span>
+        </button>
+
+        <!-- Cart -->
+        <button onclick="navigateTo('cart')" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full relative">
+          <i class="fa-solid fa-bag-shopping text-lg"></i>
+          <span id="cart-count" class="absolute -top-1 -right-1 bg-blue-600 text-white text-[10px] w-4 h-4 flex items-center justify-center rounded-full font-bold">0</span>
+        </button>
+
+        <!-- Profile/Admin Menu -->
+        <div class="relative" id="user-menu-root">
+          <button id="user-menu-btn" onclick="toggleUserDropdown()" class="flex items-center gap-2 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition">
+            <div class="w-7 h-7 rounded-full bg-slate-300 dark:bg-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-300" id="user-avatar-initials">G</div>
+          </button>
+          <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 glass border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl py-2 z-50">
+            <!-- Dynamic dropdown filled by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE NAVIGATION DRAWER / BOTTOM NAV -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 glass border-t border-slate-200/50 dark:border-slate-800/50 flex justify-around items-center h-16 z-40 px-2 shadow-lg">
+    <button onclick="navigateTo('home')" class="flex flex-col items-center text-slate-500 dark:text-slate-400 focus:text-blue-500">
+      <i class="fa-solid fa-house text-lg"></i>
+      <span class="text-[10px] mt-1 font-medium">Home</span>
+    </button>
+    <button onclick="navigateTo('catalog')" class="flex flex-col items-center text-slate-500 dark:text-slate-400 focus:text-blue-500">
+      <i class="fa-solid fa-grip text-lg"></i>
+      <span class="text-[10px] mt-1 font-medium">Shop</span>
+    </button>
+    <button onclick="navigateTo('cart')" class="flex flex-col items-center text-slate-500 dark:text-slate-400 focus:text-blue-500 relative">
+      <i class="fa-solid fa-bag-shopping text-lg"></i>
+      <span id="mobile-cart-count" class="absolute top-0 right-1 bg-blue-600 text-white text-[9px] px-1 rounded-full">0</span>
+      <span class="text-[10px] mt-1 font-medium">Cart</span>
+    </button>
+    <button onclick="navigateTo('wishlist')" class="flex flex-col items-center text-slate-500 dark:text-slate-400 focus:text-blue-500">
+      <i class="fa-regular fa-heart text-lg"></i>
+      <span class="text-[10px] mt-1 font-medium">Wishlist</span>
+    </button>
+    <button onclick="toggleUserDropdown()" class="flex flex-col items-center text-slate-500 dark:text-slate-400 focus:text-blue-500">
+      <i class="fa-regular fa-user text-lg"></i>
+      <span class="text-[10px] mt-1 font-medium">Account</span>
+    </button>
+  </nav>
+
+  <!-- MAIN APP CONTENTS -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- 1. HOMEPAGE VIEW -->
+    <div id="view-home" class="view space-y-12">
+      <!-- HERO SECTION -->
+      <section class="relative rounded-3xl overflow-hidden bg-slate-900 text-white py-16 px-8 md:px-16 flex flex-col md:flex-row items-center gap-8 shadow-2xl">
+        <div class="absolute inset-0 bg-gradient-to-r from-blue-900/40 to-transparent pointer-events-none"></div>
+        <div class="flex-1 space-y-6 relative z-10">
+          <span class="bg-blue-600/30 text-blue-400 border border-blue-500/20 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">New Launch</span>
+          <h1 class="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-none">Upgrade Your Tech</h1>
+          <p class="text-slate-300 text-base md:text-lg max-w-md">Discover ultra-performance computing, smart wearable technology, and audio ecosystems at unprecedented pricing thresholds.</p>
+          <div class="flex flex-wrap gap-4">
+            <button onclick="navigateTo('catalog')" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-6 py-3 rounded-xl transition duration-200">Explore Catalog</button>
+            <button onclick="navigateTo('catalog')" class="bg-white/10 hover:bg-white/15 border border-white/20 text-white font-medium px-6 py-3 rounded-xl transition duration-200">Deals & Offers</button>
+          </div>
+        </div>
+        <div class="flex-1 max-w-sm md:max-w-md w-full relative z-10">
+          <img src="https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=600&q=80" alt="New Launch Hero" class="w-full h-auto object-cover rounded-2xl shadow-2xl transform hover:scale-[1.02] transition-transform duration-300">
+        </div>
+      </section>
+
+      <!-- CATEGORIES CONTAINER -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-bold tracking-tight">Shop by Category</h2>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4" id="home-categories-grid">
+          <!-- Dynamically populated categories -->
+        </div>
+      </section>
+
+      <!-- BEST SELLERS -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-bold tracking-tight">Hot Electronics</h2>
+          <button onclick="navigateTo('catalog')" class="text-sm text-blue-500 font-medium hover:underline">View All</button>
+        </div>
+        <div id="homepage-featured-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <!-- Dynamic products injected here -->
+        </div>
+      </section>
+
+      <!-- TESTIMONIALS -->
+      <section class="py-6 border-t border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl md:text-2xl font-bold tracking-tight mb-6">User Reviews</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+            <div class="flex items-center gap-1 text-yellow-400 mb-2">
+              <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300 text-sm italic mb-4">"The delivery process to Mumbai was exceptionally fast. Packaging was highly secure and the customer representative assisted perfectly with product selection."</p>
+            <div class="font-semibold text-xs text-slate-800 dark:text-slate-200">— Aarav S., Mumbai</div>
+          </div>
+          <div class="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+            <div class="flex items-center gap-1 text-yellow-400 mb-2">
+              <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300 text-sm italic mb-4">"Absolutely top-notch experience. Ordering my iPhone 15 was seamless, and the GST invoice was automatically available inside my history. Highly reliable."</p>
+            <div class="font-semibold text-xs text-slate-800 dark:text-slate-200">— Priyanjali K., Delhi</div>
+          </div>
+          <div class="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+            <div class="flex items-center gap-1 text-yellow-400 mb-2">
+              <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300 text-sm italic mb-4">"Hashira provided a flawless desktop purchase checkout experience. Easy options to compare my laptops before final payment."</p>
+            <div class="font-semibold text-xs text-slate-800 dark:text-slate-200">— Roshan J., Bangalore</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 2. CATALOG & FILTER SYSTEM -->
+    <div id="view-catalog" class="view hidden space-y-6">
+      <div class="flex flex-col md:flex-row gap-6">
+        <!-- Sidebar filters -->
+        <aside class="w-full md:w-64 space-y-6 shrink-0 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 h-fit">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <h3 class="font-bold text-lg">Filters</h3>
+            <button onclick="clearAllFilters()" class="text-xs text-blue-500 hover:underline">Clear All</button>
+          </div>
+          <!-- Category Filter -->
+          <div class="space-y-2">
+            <label class="font-semibold text-sm">Category</label>
+            <select id="filter-category" onchange="applyFilters()" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-sm border-0 focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <!-- Brand Filter -->
+          <div class="space-y-2">
+            <label class="font-semibold text-sm">Brand</label>
+            <select id="filter-brand" onchange="applyFilters()" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-sm border-0 focus:ring-2 focus:ring-blue-500">
+              <option value="">All Brands</option>
+              <option value="Apple">Apple</option>
+              <option value="Samsung">Samsung</option>
+              <option value="Sony">Sony</option>
+              <option value="OnePlus">OnePlus</option>
+              <option value="ASUS">ASUS</option>
+              <option value="HP">HP</option>
+              <option value="Lenovo">Lenovo</option>
+              <option value="boAt">boAt</option>
+              <option value="LG">LG</option>
+              <option value="Canon">Canon</option>
+              <option value="Logitech">Logitech</option>
+            </select>
+          </div>
+          <!-- Price Range Filter -->
+          <div class="space-y-2">
+            <label class="font-semibold text-sm">Max Price (₹)</label>
+            <input type="range" id="filter-price" min="2000" max="100000" step="5000" value="100000" oninput="updatePriceLabel(this.value)" onchange="applyFilters()" class="w-full">
+            <div class="flex justify-between text-xs text-slate-500 font-mono">
+              <span>₹2K</span>
+              <span id="price-slider-label">₹1,00,000</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Product Grid Area -->
+        <div class="flex-1 space-y-4">
+          <!-- Sorting and Count -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div class="text-sm text-slate-500">Showing <span id="catalog-count" class="font-bold text-slate-800 dark:text-white">0</span> items</div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm text-slate-500">Sort By:</span>
+              <select id="sort-selector" onchange="applyFilters()" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-sm border-0 focus:ring-2 focus:ring-blue-500">
+                <option value="newest">New Arrivals</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                <option value="rating">Average Rating</option>
+              </select>
+            </div>
+          </div>
+          <!-- Grid wrapper -->
+          <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PRODUCT DETAILS VIEW -->
+    <div id="view-product-details" class="view hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 md:p-8 space-y-8">
+      <button onclick="navigateTo('catalog')" class="flex items-center gap-2 text-sm text-blue-500 font-medium hover:underline mb-4">
+        <i class="fa-solid fa-arrow-left"></i> Back to Catalog
+      </button>
+      <div id="product-detail-container" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Details injected dynamically -->
+      </div>
+    </div>
+
+    <!-- 4. WISHLIST VIEW -->
+    <div id="view-wishlist" class="view hidden space-y-6">
+      <h2 class="text-2xl font-bold">My Saved Wishlist</h2>
+      <div id="wishlist-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <!-- Wishlist cards -->
+      </div>
+    </div>
+
+    <!-- 5. SHOPPING CART VIEW -->
+    <div id="view-cart" class="view hidden space-y-6">
+      <h2 class="text-2xl font-bold">Your Cart</h2>
+      <div class="flex flex-col lg:flex-row gap-8">
+        <div class="flex-1 space-y-4" id="cart-items-wrapper">
+          <!-- Cart row entries -->
+        </div>
+        <!-- Summary details card -->
+        <aside class="w-full lg:w-96 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-6 h-fit shadow-md">
+          <h3 class="font-bold text-lg">Order Summary</h3>
+          <div class="space-y-3 text-sm border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Subtotal</span>
+              <span id="cart-summary-subtotal" class="font-mono">₹0.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Discount</span>
+              <span id="cart-summary-discount" class="text-green-500 font-mono">-₹0.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Delivery</span>
+              <span id="cart-summary-delivery" class="text-slate-800 dark:text-white font-semibold font-mono">FREE</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">GST (18%)</span>
+              <span id="cart-summary-tax" class="font-mono">₹0.00</span>
+            </div>
+          </div>
+          <div class="flex justify-between font-bold text-lg">
+            <span>Estimated Total</span>
+            <span id="cart-summary-total" class="text-blue-600 dark:text-blue-400 font-mono">₹0.00</span>
+          </div>
+          <!-- Coupon Input -->
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-slate-500">Apply Promo Code</label>
+            <div class="flex gap-2">
+              <input type="text" id="cart-coupon-input" placeholder="try HASHIRA10" class="flex-1 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs border focus:outline-none focus:border-blue-500">
+              <button onclick="applyPromoCoupon()" class="bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg font-medium hover:bg-blue-500">Apply</button>
+            </div>
+            <div id="coupon-message" class="text-xs"></div>
+          </div>
+          <button onclick="navigateTo('checkout')" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-xl transition">Proceed to Checkout</button>
+        </aside>
+      </div>
+    </div>
+
+    <!-- 6. CHECKOUT FLOW -->
+    <div id="view-checkout" class="view hidden space-y-6 max-w-3xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 md:p-8 rounded-3xl">
+      <h2 class="text-2xl font-bold border-b border-slate-200 dark:border-slate-800 pb-4">Secure Checkout</h2>
+      
+      <div id="checkout-steps-indicator" class="flex justify-between text-xs text-slate-400 font-semibold uppercase tracking-wider mb-8">
+        <span class="text-blue-500">1. Delivery</span>
+        <span>2. Review & Pay</span>
+      </div>
+
+      <!-- Step 1 Form -->
+      <form id="checkout-form" onsubmit="handleCheckoutSubmit(event)" class="space-y-6">
+        <div id="checkout-step-1" class="space-y-4">
+          <h3 class="font-semibold text-base">Shipping & Customer Information</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-slate-400">Recipient Name</label>
+              <input type="text" id="shipping-name" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border border-transparent focus:border-blue-500 focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-400">Email Address</label>
+              <input type="email" id="shipping-email" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border border-transparent focus:border-blue-500 focus:outline-none text-sm">
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-400">Mobile Phone Number</label>
+            <input type="tel" id="shipping-phone" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border border-transparent focus:border-blue-500 focus:outline-none text-sm" placeholder="e.g. 9876543210">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-400">Street Address</label>
+            <input type="text" id="shipping-street" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border border-transparent focus:border-blue-500 focus:outline-none text-sm">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-slate-400">City</label>
+              <input type="text" id="shipping-city" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border border-transparent focus:border-blue-500 focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-400">State</label>
+              <input type="text" id="shipping-state" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border border-transparent focus:border-blue-500 focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-400">PIN Code</label>
+              <input type="text" id="shipping-zip" required oninput="validateCheckoutPincode(this.value)" class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border border-transparent focus:border-blue-500 focus:outline-none text-sm" placeholder="6-digit PIN">
+              <span id="pincode-status" class="text-xs mt-1 block"></span>
+            </div>
+          </div>
+          <div class="pt-4 flex justify-end">
+            <button type="button" onclick="goToStepTwo()" class="bg-blue-600 text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-blue-500 transition">Continue to Payment</button>
+          </div>
+        </div>
+
+        <!-- Step 2 Form -->
+        <div id="checkout-step-2" class="hidden space-y-6">
+          <h3 class="font-semibold text-base">Select Payment Gateway / Option</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <label class="border border-slate-200 dark:border-slate-800 p-4 rounded-2xl flex flex-col items-center gap-2 cursor-pointer hover:border-blue-500 relative">
+              <input type="radio" name="paymentMethod" value="UPI" checked class="absolute top-4 right-4">
+              <i class="fa-solid fa-mobile-screen-button text-2xl text-blue-500"></i>
+              <span class="font-bold text-sm">UPI Payment</span>
+              <span class="text-slate-400 text-[10px]">Instant Checkout</span>
+            </label>
+            <label class="border border-slate-200 dark:border-slate-800 p-4 rounded-2xl flex flex-col items-center gap-2 cursor-pointer hover:border-blue-500 relative">
+              <input type="radio" name="paymentMethod" value="Card" class="absolute top-4 right-4">
+              <i class="fa-regular fa-credit-card text-2xl text-indigo-500"></i>
+              <span class="font-bold text-sm">Cards / Netbanking</span>
+              <span class="text-slate-400 text-[10px]">Secure Gateway</span>
+            </label>
+            <label class="border border-slate-200 dark:border-slate-800 p-4 rounded-2xl flex flex-col items-center gap-2 cursor-pointer hover:border-blue-500 relative">
+              <input type="radio" name="paymentMethod" value="COD" class="absolute top-4 right-4">
+              <i class="fa-solid fa-truck-moving text-2xl text-amber-500"></i>
+              <span class="font-bold text-sm">Cash on Delivery</span>
+              <span class="text-slate-400 text-[10px]">Pay on Arrival</span>
+            </label>
+          </div>
+
+          <!-- Total display -->
+          <div class="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-2 text-sm">
+            <div class="flex justify-between font-bold">
+              <span>Grand Total</span>
+              <span id="checkout-grand-total">₹0.00</span>
+            </div>
+            <p class="text-xs text-slate-400">Includes automatic 18% GST computation parameters.</p>
+          </div>
+
+          <div class="flex justify-between pt-4">
+            <button type="button" onclick="goToStepOne()" class="text-blue-500 font-semibold px-6 py-2.5 rounded-xl border border-blue-500/20 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Go Back</button>
+            <button type="submit" class="bg-blue-600 text-white font-semibold px-8 py-2.5 rounded-xl hover:bg-blue-500 transition">Complete Purchase</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- 7. AUTHENTICATION VIEW -->
+    <div id="view-auth" class="view hidden max-w-md mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 md:p-8 rounded-3xl space-y-6">
+      <div class="flex border-b border-slate-200 dark:border-slate-800 pb-3 justify-center gap-6">
+        <button id="auth-tab-login" onclick="switchAuthTab('login')" class="font-bold text-lg border-b-2 border-blue-600 pb-2">Login</button>
+        <button id="auth-tab-register" onclick="switchAuthTab('register')" class="font-bold text-lg text-slate-400 pb-2">Register</button>
+      </div>
+
+      <!-- Login form -->
+      <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-slate-400">Email Address</label>
+          <input type="email" id="login-email" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border focus:border-blue-500 focus:outline-none text-sm">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-400">Password</label>
+          <input type="password" id="login-password" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border focus:border-blue-500 focus:outline-none text-sm">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-2.5 rounded-xl hover:bg-blue-500 transition text-sm">Log In</button>
+      </form>
+
+      <!-- Register form -->
+      <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="space-y-4 hidden">
+        <div>
+          <label class="text-xs font-semibold text-slate-400">Full Name</label>
+          <input type="text" id="register-name" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border focus:border-blue-500 focus:outline-none text-sm">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-400">Email Address</label>
+          <input type="email" id="register-email" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border focus:border-blue-500 focus:outline-none text-sm">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-400">Password</label>
+          <input type="password" id="register-password" required class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border focus:border-blue-500 focus:outline-none text-sm">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-400">Admin Activation Code (Optional)</label>
+          <input type="password" id="register-admin-code" placeholder="Enter ADMIN123 to activate Admin Role" class="w-full mt-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl border focus:border-blue-500 focus:outline-none text-sm">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-2.5 rounded-xl hover:bg-blue-500 transition text-sm">Sign Up</button>
+      </form>
+    </div>
+
+    <!-- 8. ORDER CONFIRMATION VIEW -->
+    <div id="view-confirmation" class="view hidden max-w-lg mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-3xl text-center space-y-6 shadow-xl">
+      <div class="w-16 h-16 bg-green-100 dark:bg-green-900/30 text-green-500 dark:text-green-400 rounded-full flex items-center justify-center text-3xl mx-auto">
+        <i class="fa-solid fa-check"></i>
+      </div>
+      <h2 class="text-2xl font-black">Purchase Successful!</h2>
+      <p class="text-slate-500 dark:text-slate-400">Thank you for ordering on hashira. Your order details are logged below.</p>
+      <div class="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl text-left text-sm space-y-2">
+        <div class="flex justify-between"><span class="text-slate-400">Tracking Reference:</span><span id="confirm-tracking-no" class="font-mono font-bold text-blue-500"></span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Payment Status:</span><span id="confirm-payment-status" class="font-bold"></span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Method selected:</span><span id="confirm-method" class="font-mono"></span></div>
+      </div>
+      <div class="pt-4 flex gap-4">
+        <button onclick="downloadGSTInvoice()" class="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 hover:dark:bg-slate-700 py-2.5 rounded-xl font-semibold text-xs transition">Download Invoice (PDF)</button>
+        <button onclick="navigateTo('home')" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl font-semibold text-xs transition">Back to Home</button>
+      </div>
+    </div>
+
+    <!-- 9. ORDER TRACKING & HISTORY -->
+    <div id="view-orders" class="view hidden space-y-6">
+      <h2 class="text-2xl font-bold">Your Orders & Invoices</h2>
+      <div id="orders-list-wrapper" class="space-y-4">
+        <!-- Render orders list here -->
+      </div>
+    </div>
+
+    <!-- 10. PRODUCT COMPARISON VIEW -->
+    <div id="view-comparison" class="view hidden space-y-6">
+      <h2 class="text-2xl font-bold">Compare Technologies</h2>
+      <div id="comparison-table-wrapper" class="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+        <!-- Injected dynamic table matrix -->
+      </div>
+    </div>
+
+    <!-- 11. SECURE ADMIN CONTROLLER DASHBOARD -->
+    <div id="view-admin" class="view hidden space-y-8">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-4">
+        <h2 class="text-2xl font-extrabold tracking-tight">Admin System Dashboard</h2>
+        <button onclick="toggleProductAddModal()" class="bg-blue-600 text-white font-semibold px-4 py-2 rounded-xl text-sm hover:bg-blue-500 transition">Add New Product</button>
+      </div>
+
+      <!-- Quick Metrics -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div class="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+          <div class="text-slate-400 text-xs font-semibold tracking-wider uppercase">Total Revenue</div>
+          <div id="admin-revenue-metric" class="text-xl md:text-2xl font-mono font-black mt-2">₹0.00</div>
+        </div>
+        <div class="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+          <div class="text-slate-400 text-xs font-semibold tracking-wider uppercase">Total Orders</div>
+          <div id="admin-orders-metric" class="text-xl md:text-2xl font-mono font-black mt-2">0</div>
+        </div>
+        <div class="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+          <div class="text-slate-400 text-xs font-semibold tracking-wider uppercase">Products Active</div>
+          <div id="admin-products-metric" class="text-xl md:text-2xl font-mono font-black mt-2">0</div>
+        </div>
+        <div class="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+          <div class="text-slate-400 text-xs font-semibold tracking-wider uppercase">Users Registered</div>
+          <div id="admin-users-metric" class="text-xl md:text-2xl font-mono font-black mt-2">0</div>
+        </div>
+      </div>
+
+      <!-- Table Split -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Products CRUD management -->
+        <div class="bg-white dark:bg-slate-900 p-6 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-4">
+          <h3 class="font-bold text-lg">Inventory Products</h3>
+          <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-100 dark:bg-slate-800 text-slate-400">
+                <tr>
+                  <th class="p-3">Product</th>
+                  <th class="p-3">Category</th>
+                  <th class="p-3">Price</th>
+                  <th class="p-3">Stock</th>
+                  <th class="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-products-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Orders Status Handler -->
+        <div class="bg-white dark:bg-slate-900 p-6 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-4">
+          <h3 class="font-bold text-lg">System Orders</h3>
+          <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase bg-slate-100 dark:bg-slate-800 text-slate-400">
+                <tr>
+                  <th class="p-3">Order ID</th>
+                  <th class="p-3">Amount</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-orders-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- MODAL: ADD/EDIT PRODUCT -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-lg w-full rounded-3xl p-6 relative overflow-y-auto max-h-[90vh] space-y-4">
+      <button onclick="toggleProductAddModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      <h3 id="product-modal-title" class="font-black text-xl">Add New Product</h3>
+      <form id="product-form" onsubmit="handleProductFormSubmit(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="product-id-field">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="font-semibold text-slate-400">Product Name</label>
+            <input type="text" id="modal-p-name" required class="w-full mt-1 p-2 bg-slate-100 dark:bg-slate-800 border-0 rounded-lg">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-400">Brand</label>
+            <input type="text" id="modal-p-brand" required class="w-full mt-1 p-2 bg-slate-100 dark:bg-slate-800 border-0 rounded-lg">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="font-semibold text-slate-400">Category</label>
+            <input type="text" id="modal-p-category" required class="w-full mt-1 p-2 bg-slate-100 dark:bg-slate-800 border-0 rounded-lg">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-400">Stock Available</label>
+            <input type="number" id="modal-p-stock" required class="w-full mt-1 p-2 bg-slate-100 dark:bg-slate-800 border-0 rounded-lg">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="font-semibold text-slate-400">Price (₹)</label>
+            <input type="number" id="modal-p-price" required class="w-full mt-1 p-2 bg-slate-100 dark:bg-slate-800 border-0 rounded-lg">
+          </div>
+          <div>
+            <label class="font-semibold text-slate-400">Original MRP (₹)</label>
+            <input type="number" id="modal-p-mrp" required class="w-full mt-1 p-2 bg-slate-100 dark:bg-slate-800 border-0 rounded-lg">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-400">Image URL</label>
+          <input type="text" id="modal-p-image" required class="w-full mt-1 p-2 bg-slate-100 dark:bg-slate-800 border-0 rounded-lg">
+        </div>
+        <div>
+          <label class="font-semibold text-slate-400">Detailed Description</label>
+          <textarea id="modal-p-description" required rows="3" class="w-full mt-1 p-2 bg-slate-100 dark:bg-slate-800 border-0 rounded-lg"></textarea>
+        </div>
+        <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-500 transition text-sm">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-12 text-slate-500 text-xs">
+    <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div class="space-y-4">
+        <h3 class="font-bold text-slate-800 dark:text-white text-sm">hashira</h3>
+        <p>Your premium electronic device and computer component shopping partner. Standard GST receipt delivery guaranteed across India.</p>
+      </div>
+      <div>
+        <h4 class="font-semibold text-slate-800 dark:text-white text-sm mb-3">Links</h4>
+        <ul class="space-y-2">
+          <li><a href="#" onclick="navigateTo('catalog')">Shop All Products</a></li>
+          <li><a href="#" onclick="navigateTo('comparison')">Device Comparison</a></li>
+          <li><a href="#" onclick="navigateTo('wishlist')">Your Saved Wishlist</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold text-slate-800 dark:text-white text-sm mb-3">Policies</h4>
+        <ul class="space-y-2">
+          <li><a>Warranty Terms</a></li>
+          <li><a>Shipping & Tracking FAQs</a></li>
+          <li><a>GST Terms of Trade</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold text-slate-800 dark:text-white text-sm mb-3">Newsletter</h4>
+        <p class="mb-3">Subscribe to get firmware notifications and pricing discount drops.</p>
+        <div class="flex gap-2">
+          <input type="email" placeholder="email@domain.com" class="bg-slate-100 dark:bg-slate-800 border-0 rounded-lg px-3 py-1.5 focus:outline-none flex-1 text-slate-800 dark:text-white">
+          <button class="bg-blue-600 text-white rounded-lg px-3 py-1.5 hover:bg-blue-500">Join</button>
+        </div>
+      </div>
+    </div>
+    <div class="max-w-7xl mx-auto px-4 mt-8 border-t border-slate-100 dark:border-slate-800/50 pt-6 flex flex-col md:flex-row justify-between gap-4 text-center">
+      <div>&copy; 2026 hashira Marketplace. Built with high-security Mongo standards.</div>
+      <div>INR (₹) Standard accepted.</div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

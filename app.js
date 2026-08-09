@@ -1,5 +1,4 @@
-//app.js
-// --- CENTRAL APPLICATION STATE STATE ---
+// --- CENTRAL APPLICATION STATE ---
 const state = {
   currentView: 'home',
   products: [],
@@ -15,15 +14,14 @@ const state = {
   currentProductDetail: null
 };
 
-// Auto-parse existing login
+// Auto-parse existing login session
 if (localStorage.getItem('user')) {
   state.currentUser = JSON.parse(localStorage.getItem('user'));
 }
 
-// Set up server base url dynamically
 const API_BASE = window.location.origin;
 
-// Initialize app components on load
+// Initialize components on load
 document.addEventListener('DOMContentLoaded', async () => {
   initTheme();
   await loadCoreData();
@@ -56,7 +54,7 @@ function toggleTheme() {
   }
 }
 
-// --- NETWORK CORE API REQS ---
+// --- NETWORK CORE API REQUESTS ---
 async function loadCoreData() {
   try {
     const pRes = await fetch(`${API_BASE}/api/products`);
@@ -109,7 +107,6 @@ function navigateTo(view, detailsId = null) {
   else if (view === 'product-details' && detailsId) renderProductDetails(detailsId);
   else if (view === 'orders') renderOrderHistory();
 
-  // Highlight bottom navigation items
   document.getElementById('user-dropdown').classList.add('hidden');
 }
 
@@ -117,7 +114,6 @@ function navigateTo(view, detailsId = null) {
 
 // 1. Home
 function renderHomepage() {
-  // Categories Pill container
   const catGrid = document.getElementById('home-categories-grid');
   catGrid.innerHTML = state.categories.map(cat => `
     <div onclick="filterByCategory('${cat}')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl text-center cursor-pointer hover:border-blue-500 hover:shadow-md transition">
@@ -125,7 +121,6 @@ function renderHomepage() {
     </div>
   `).join('');
 
-  // Featured Products
   const featGrid = document.getElementById('homepage-featured-grid');
   const hotTech = state.products.slice(0, 4);
   featGrid.innerHTML = hotTech.map(p => renderProductCardHTML(p)).join('');
@@ -159,7 +154,7 @@ function renderProductCardHTML(p) {
       </div>
 
       <!-- Detail details -->
-      <div class="space-y-1">
+      <div class="space-y-1 flex-1 flex flex-col justify-end">
         <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">${p.brand}</span>
         <h4 onclick="navigateTo('product-details', '${p._id}')" class="font-bold text-sm leading-tight text-slate-800 dark:text-white cursor-pointer hover:text-blue-500 line-clamp-1">${p.name}</h4>
         
@@ -191,7 +186,6 @@ function renderProductCardHTML(p) {
 
 // 2. Catalog rendering with selector integration
 function renderCatalog() {
-  // Setup selectors
   const catFilter = document.getElementById('filter-category');
   catFilter.innerHTML = '<option value="">All Categories</option>' + 
     state.categories.map(c => `<option value="${c}">${c}</option>`).join('');
@@ -209,7 +203,6 @@ async function applyFilters() {
   const maxPrice = document.getElementById('filter-price').value;
   const sort = document.getElementById('sort-selector').value;
 
-  // Query construction
   const url = new URL(`${API_BASE}/api/products`);
   if (cat) url.searchParams.append('category', cat);
   if (brand) url.searchParams.append('brand', brand);
@@ -286,7 +279,6 @@ async function renderProductDetails(id) {
     `).join('');
 
     detailContainer.innerHTML = `
-      <!-- Left image stack -->
       <div class="space-y-4">
         <div class="w-full h-80 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center p-6 border border-slate-100 dark:border-slate-800">
           <img src="${p.images[0]}" id="main-detail-image" alt="${p.name}" class="max-h-full max-w-full object-contain">
@@ -300,7 +292,6 @@ async function renderProductDetails(id) {
         </div>
       </div>
 
-      <!-- Right spec info column -->
       <div class="space-y-6">
         <div>
           <span class="text-xs font-semibold text-slate-400 uppercase tracking-widest">${p.brand}</span>
@@ -308,21 +299,19 @@ async function renderProductDetails(id) {
           <p class="text-slate-500 dark:text-slate-400 text-sm mt-3 leading-relaxed">${p.description}</p>
         </div>
 
-        <!-- Price matrix -->
         <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
           <div class="text-xs text-slate-400 line-through">MRP: ₹${p.mrp.toLocaleString('en-IN')}</div>
           <div class="flex items-baseline gap-4 mt-1">
             <span class="text-3xl font-mono font-black text-blue-600 dark:text-blue-400">₹${p.price.toLocaleString('en-IN')}</span>
             <span class="bg-green-500/10 text-green-500 border border-green-500/20 text-xs font-bold px-2 py-0.5 rounded-lg">${discount}% OFF</span>
           </div>
-          <div class="text-xs text-green-500 font-semibold mt-1">You save ₹${(p.mrp - p.price).toLocaleString('en-IN')} (Inclusive of all dynamic Indian GST parameters)</div>
+          <div class="text-xs text-green-500 font-semibold mt-1">You save ₹${(p.mrp - p.price).toLocaleString('en-IN')} (Inclusive of Indian GST values)</div>
         </div>
 
-        <!-- Custom configurations options -->
         ${colorsHTML.length ? `<div class="space-y-2"><h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Select Theme Color</h4><div class="flex flex-wrap gap-3">${colorsHTML}</div></div>` : ''}
         ${storageHTML.length ? `<div class="space-y-2"><h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Storage Capacity</h4><div class="flex flex-wrap gap-3">${storageHTML}</div></div>` : ''}
 
-        <!-- India Pincode checker -->
+        <!-- PIN Checker -->
         <div class="space-y-2">
           <label class="text-xs font-bold text-slate-400 uppercase tracking-wider">Indian Pincode Checker</label>
           <div class="flex max-w-xs gap-2">
@@ -342,7 +331,7 @@ async function renderProductDetails(id) {
           <button onclick="addProductFromDetailToCart()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition text-sm">Add to Cart Bag</button>
         </div>
 
-        <!-- Specs Details Grid -->
+        <!-- Technical specifications matrix -->
         <div class="pt-4 border-t border-slate-100 dark:border-slate-800">
           <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Technical Matrix</h4>
           <div>${specRows || '<p class="text-xs text-slate-400">Universal specifications apply.</p>'}</div>
@@ -354,7 +343,6 @@ async function renderProductDetails(id) {
   }
 }
 
-// Helper methods on product details page
 let detailQuantity = 1;
 function adjustDetailQuantity(delta) {
   detailQuantity = Math.max(1, detailQuantity + delta);
@@ -374,7 +362,6 @@ function addProductFromDetailToCart() {
   );
 }
 
-// Pincode lookup algorithm
 function checkDeliveryAvailability() {
   const pin = document.getElementById('pincode-input').value.trim();
   const resLabel = document.getElementById('pincode-result');
@@ -385,13 +372,13 @@ function checkDeliveryAvailability() {
     return;
   }
 
-  const isMetropolitan = /^[1-4]/.test(pin); // Simplistic mock rule matching major hubs
+  const isMetropolitan = /^[1-4]/.test(pin);
   if (isMetropolitan) {
     resLabel.className = "text-green-500 text-[11px]";
-    resLabel.innerText = "Fast Metro dispatch active! Delivery guaranteed inside 24-48 Hours.";
+    resLabel.innerText = "Fast Metro dispatch active! Delivery expected in 24-48 Hours.";
   } else {
     resLabel.className = "text-blue-500 text-[11px]";
-    resLabel.innerText = "Standard dispatch route active. Estimated delivery: 3 to 5 business days.";
+    resLabel.innerText = "Standard dispatch route active. Delivery: 3 to 5 business days.";
   }
 }
 
@@ -453,7 +440,7 @@ function updateSummaryCalculation(subtotal) {
     discount = Math.round(subtotal * 0.1);
   }
 
-  const tax = Math.round((subtotal - discount) * 0.18); // Indian 18% standard electronic GST parameters
+  const tax = Math.round((subtotal - discount) * 0.18);
   const finalTotal = subtotal - discount + tax;
 
   document.getElementById('cart-summary-subtotal').innerText = `₹${subtotal.toLocaleString('en-IN')}`;
@@ -617,7 +604,6 @@ async function renderAdminDashboard() {
     document.getElementById('admin-products-metric').innerText = stats.totalProducts;
     document.getElementById('admin-users-metric').innerText = stats.totalUsers;
 
-    // Render Admin Products
     const productsRes = await fetch(`${API_BASE}/api/products`);
     const products = await productsRes.json();
     const pTableBody = document.getElementById('admin-products-table-body');
@@ -635,7 +621,6 @@ async function renderAdminDashboard() {
       </tr>
     `).join('');
 
-    // Render Admin System Orders
     const ordersRes = await fetch(`${API_BASE}/api/admin/orders`, {
       headers: { 'Authorization': `Bearer ${state.authToken}` }
     });
@@ -666,7 +651,6 @@ async function renderAdminDashboard() {
 
 // --- UTILITY ACTION HANDLERS ---
 
-// Auth System Action Handles
 function toggleUserDropdown() {
   const dd = document.getElementById('user-dropdown');
   dd.classList.toggle('hidden');
@@ -759,10 +743,8 @@ function processLoginPayload(payload) {
   localStorage.setItem('token', payload.token);
   localStorage.setItem('user', JSON.stringify(payload.user));
   
-  // Set profile avatar
   document.getElementById('user-avatar-initials').innerText = payload.user.name[0].toUpperCase();
   
-  // Reload details
   loadCoreData().then(() => {
     navigateTo('home');
     updateHeaderCounts();
@@ -780,7 +762,6 @@ function handleLogout() {
   updateHeaderCounts();
 }
 
-// Global search autocomplete system query
 async function handleSearchSuggestions(q) {
   const dd = document.getElementById('search-suggestions');
   if (q.trim().length === 0) {
@@ -811,7 +792,6 @@ async function handleSearchSuggestions(q) {
   }
 }
 
-// Cart mutations
 async function addToCart(productId, quantity = 1, color = null, storage = null) {
   if (!state.authToken) {
     alert("Please sign in or register to purchase items and add to your cart.");
@@ -880,7 +860,6 @@ async function removeCartItem(itemId) {
   }
 }
 
-// Wishlist interaction logic
 function toggleWishlist(id, event) {
   event.stopPropagation();
   const index = state.wishlist.findIndex(item => item._id === id);
@@ -893,13 +872,11 @@ function toggleWishlist(id, event) {
   }
 
   updateHeaderCounts();
-  // Live render catalog changes if active view
   if (state.currentView === 'catalog') renderCatalog();
   else if (state.currentView === 'home') renderHomepage();
   else if (state.currentView === 'wishlist') renderWishlist();
 }
 
-// Side-by-side comparison arrays
 function toggleCompare(id, event) {
   event.stopPropagation();
   const index = state.compareList.findIndex(item => item._id === id);
@@ -932,7 +909,6 @@ function updateHeaderCounts() {
   else compBadge.classList.add('hidden');
 }
 
-// Checkout Form handling
 function validateCheckoutPincode(pin) {
   const pinStatus = document.getElementById('pincode-status');
   if (/^\d{6}$/.test(pin)) {
@@ -957,7 +933,6 @@ function goToStepTwo() {
   document.getElementById('checkout-step-1').classList.add('hidden');
   document.getElementById('checkout-step-2').classList.remove('hidden');
   
-  // Calculate and show total
   const subtotal = state.cart.reduce((acc, c) => acc + (c.product ? c.product.price * c.quantity : 0), 0);
   let discount = 0;
   if (state.activeCoupon === 'HASHIRA10') discount = Math.round(subtotal * 0.1);
@@ -1016,7 +991,6 @@ async function handleCheckoutSubmit(e) {
       state.cart = [];
       updateHeaderCounts();
       
-      // Update view confirmation
       document.getElementById('confirm-tracking-no').innerText = orderData.trackingNumber;
       document.getElementById('confirm-payment-status').innerText = orderData.paymentStatus;
       document.getElementById('confirm-method').innerText = orderData.paymentMethod;
@@ -1030,9 +1004,8 @@ async function handleCheckoutSubmit(e) {
   }
 }
 
-// Mock Invoice Download
 function downloadGSTInvoice() {
-  alert("Invoice downloaded. Dynamic GST computation breakdown details successfully exported.");
+  alert("Invoice downloaded. Dynamic GST computation details successfully exported.");
 }
 
 // --- ADMIN CONTROL CRUD MUTATIONS ---
@@ -1108,7 +1081,7 @@ async function handleProductFormSubmit(e) {
 }
 
 async function deleteProductFromInventory(id) {
-  if (!confirm("Are you sure you want to permanently remove this device from active storage?")) return;
+  if (!confirm("Are you sure you want to permanently remove this device?")) return;
   try {
     const res = await fetch(`${API_BASE}/api/products/${id}`, {
       method: 'DELETE',

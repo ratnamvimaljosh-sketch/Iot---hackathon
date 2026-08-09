@@ -1,4 +1,3 @@
-//server.js
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
@@ -6,7 +5,6 @@ const cors = require('cors');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { User, Product, Order } = require('./models/Schemas');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,17 +12,108 @@ const PORT = process.env.PORT || 3000;
 // Middleware
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+
+// Serve static files directly from the current root folder
+app.use(express.static(__dirname));
 
 // DB Connection
-mongoose.connect(process.env.MONGODB_URI)
+const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/hashira';
+mongoose.connect(mongoURI)
   .then(() => {
     console.log('Connected to MongoDB.');
     seedProducts();
   })
   .catch(err => console.error('Database connection error:', err));
 
-// Auto-seed Default Indian Electronics Catalog
+// --- DATABASE SCHEMAS & MODELS ---
+
+const UserSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true, lowercase: true },
+  password: { type: String, required: true },
+  role: { type: String, enum: ['user', 'admin'], default: 'user' },
+  addresses: [{
+    street: String,
+    city: String,
+    state: String,
+    zip: String,
+    country: { type: String, default: 'India' }
+  }],
+  wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+  cart: [{
+    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+    quantity: { type: Number, default: 1 },
+    selectedColor: String,
+    selectedStorage: String
+  }],
+  createdAt: { type: Date, default: Date.now }
+});
+
+const ProductSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  brand: { type: String, required: true },
+  category: { type: String, required: true },
+  price: { type: Number, required: true },
+  mrp: { type: Number, required: true },
+  description: { type: String, required: true },
+  images: [{ type: String }],
+  stock: { type: Number, required: true, default: 10 },
+  specifications: { type: Map, of: String },
+  features: [{ type: String }],
+  ratings: {
+    average: { type: Number, default: 4.2 },
+    count: { type: Number, default: 12 }
+  },
+  colors: [{ type: String }],
+  storage: [{ type: String }],
+  reviews: [{
+    userName: String,
+    rating: Number,
+    comment: String,
+    date: { type: Date, default: Date.now }
+  }],
+  createdAt: { type: Date, default: Date.now }
+});
+
+const OrderSchema = new mongoose.Schema({
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: false },
+  guestDetails: {
+    name: String,
+    email: String,
+    phone: String
+  },
+  items: [{
+    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+    name: String,
+    price: Number,
+    quantity: Number,
+    selectedColor: String,
+    selectedStorage: String
+  }],
+  shippingAddress: {
+    street: String,
+    city: String,
+    state: String,
+    zip: String,
+    country: String
+  },
+  paymentMethod: { type: String, required: true },
+  paymentStatus: { type: String, enum: ['Pending', 'Completed', 'Failed'], default: 'Pending' },
+  orderStatus: { type: String, enum: ['Processing', 'Shipped', 'Delivered', 'Cancelled'], default: 'Processing' },
+  subtotal: Number,
+  tax: Number,
+  discount: Number,
+  deliveryCharge: Number,
+  total: Number,
+  trackingNumber: String,
+  createdAt: { type: Date, default: Date.now }
+});
+
+const User = mongoose.model('User', UserSchema);
+const Product = mongoose.model('Product', ProductSchema);
+const Order = mongoose.model('Order', OrderSchema);
+
+// --- AUTO-SEED DATABASE ON INITIALIZATION ---
 async function seedProducts() {
   try {
     const count = await Product.countDocuments();
@@ -105,7 +194,7 @@ async function seedProducts() {
       },
       {
         name: "boAt Nirvana 751", price: 2499, mrp: 7990, category: "Headphones", brand: "boAt",
-        description: "Affordable over-ear active noise cancellation headphone delivering signatures deep bass.",
+        description: "Affordable over-ear active noise cancellation headphone delivering signature deep bass.",
         images: ["https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=600&q=80"],
         stock: 50, colors: ["Active Black", "Gunmetal Grey"], storage: [],
         features: ["Hybrid ANC (up to 33dB)", "ASAP fast charge", "65 Hours battery life"],
@@ -168,7 +257,7 @@ async function seedProducts() {
         specifications: { "Interface": "USB 3.2 Gen 2", "Encryption": "AES 256-bit Hardware", "Weight": "98g" }
       },
       {
-        name: "Sony PlayStation 5", price: 54990, mrp: 59990, category: "Gaming", brand: "Sony",
+        name: "Sony PlayStation 5", price: 54990, mrp: 59900, category: "Gaming", brand: "Sony",
         description: "Experience lightning-fast loading speeds with a high-speed SSD, deeper immersion, and ultra-realistic graphics.",
         images: ["https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=600&q=80"],
         stock: 6, colors: ["Standard White"], storage: ["825GB SSD"],
@@ -184,12 +273,13 @@ async function seedProducts() {
   }
 }
 
-// Auth Middleware
+// --- SECURE AUTHORIZATION MIDDLEWARES ---
+
 const auth = async (req, res, next) => {
   try {
     const token = req.header('Authorization')?.replace('Bearer ', '');
     if (!token) throw new Error();
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret');
     const user = await User.findById(decoded.id);
     if (!user) throw new Error();
     req.user = user;
@@ -208,7 +298,8 @@ const adminAuth = async (req, res, next) => {
   });
 };
 
-// --- AUTH API ROUTES ---
+// --- API AUTHENTICATION ENDPOINTS ---
+
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { name, email, password, isAdminCode } = req.body;
@@ -216,11 +307,11 @@ app.post('/api/auth/register', async (req, res) => {
     if (existing) return res.status(400).json({ error: 'Email already registered.' });
 
     const hashedPassword = await bcrypt.hash(password, 8);
-    const role = isAdminCode === "ADMIN123" ? "admin" : "user"; // Hidden/simple dashboard trigger code for setup
+    const role = isAdminCode === "ADMIN123" ? "admin" : "user";
     const user = new User({ name, email, password: hashedPassword, role });
     await user.save();
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '7d' });
     res.status(201).json({ user: { id: user._id, name: user.name, email: user.email, role: user.role }, token });
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -236,14 +327,15 @@ app.post('/api/auth/login', async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ error: 'Invalid login credentials' });
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '7d' });
     res.json({ user: { id: user._id, name: user.name, email: user.email, role: user.role }, token });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// --- PRODUCT API ROUTES ---
+// --- PRODUCT CATALOG ENDPOINTS ---
+
 app.get('/api/products', async (req, res) => {
   try {
     const { category, brand, minPrice, maxPrice, search, sort } = req.query;
@@ -344,7 +436,8 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
-// --- CART & WISHLIST ROUTES (USER ONLY) ---
+// --- CART ENDPOINTS ---
+
 app.post('/api/cart', auth, async (req, res) => {
   try {
     const { productId, quantity, color, storage } = req.body;
@@ -406,21 +499,21 @@ app.delete('/api/cart/:itemId', auth, async (req, res) => {
   }
 });
 
-// --- ORDERS API ROUTES ---
+// --- ORDERS ENDPOINTS ---
+
 app.post('/api/orders', async (req, res) => {
   try {
     const { guestDetails, items, shippingAddress, paymentMethod, totals } = req.body;
     let userId = null;
 
-    // Optional user parsing if token present
     const authHeader = req.header('Authorization');
     if (authHeader) {
       try {
         const token = authHeader.replace('Bearer ', '');
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret');
         userId = decoded.id;
       } catch (e) {
-        // Continue as guest
+        // Fallback to guest order if authentication parses as invalid
       }
     }
 
@@ -443,14 +536,13 @@ app.post('/api/orders', async (req, res) => {
 
     await order.save();
 
-    // Adjust inventory levels
+    // Adjust catalog stock counts
     for (let item of items) {
       await Product.findByIdAndUpdate(item.product, {
         $inc: { stock: -item.quantity }
       });
     }
 
-    // Clear cart if registered user
     if (userId) {
       await User.findByIdAndUpdate(userId, { $set: { cart: [] } });
     }
@@ -470,7 +562,8 @@ app.get('/api/orders/my-orders', auth, async (req, res) => {
   }
 });
 
-// --- ADMIN CONTROL ANALYTICS ---
+// --- ADMIN SYSTEM ANALYTICS ---
+
 app.get('/api/admin/stats', adminAuth, async (req, res) => {
   try {
     const totalOrders = await Order.countDocuments();
@@ -505,11 +598,11 @@ app.put('/api/admin/orders/:id', adminAuth, async (req, res) => {
   }
 });
 
-// Root path fallback
+// Serve frontend SPA fallback
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.sendFile(path.join(__dirname, 'index.html'));
 });
 
 app.listen(PORT, () => {
-  console.log(`Server executing seamlessly on port ${PORT}`);
+  console.log(`Server executing cleanly on port ${PORT}`);
 });

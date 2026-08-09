@@ -1,7 +1,7 @@
-// --- UPDATE THIS URL TO YOUR LIVE RENDER BACKEND URL ---
-const RENDER_BACKEND_URL = "https://team-hashira.onrender.com/";
+// Live Render Backend API Address
+const RENDER_BACKEND_URL = "https://team-hashira.onrender.com";
 
-// --- STATE MANAGEMENT ENGINE ---
+// --- CLIENT STATE ENGINE ---
 const state = {
   currentView: 'home',
   products: [],
@@ -17,17 +17,17 @@ const state = {
   currentProductDetail: null
 };
 
-// Auto-parse existing login session
+// Parse existing session
 if (localStorage.getItem('user')) {
   state.currentUser = JSON.parse(localStorage.getItem('user'));
 }
 
-// Dynamically select target backend
+// Select Target API Base based on environment
 const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   ? 'http://localhost:3000'
   : RENDER_BACKEND_URL;
 
-// Initialize components on load
+// On document load, initialize layouts
 document.addEventListener('DOMContentLoaded', async () => {
   initTheme();
   await loadCoreData();
@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateHeaderCounts();
 });
 
-// Theme Selector
+// Dark/Light Theme Handler
 function initTheme() {
   const isDark = localStorage.getItem('theme') === 'dark' || 
     (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -97,13 +97,13 @@ function navigateTo(view, detailsId = null) {
   // Hide all screens
   document.querySelectorAll('.view').forEach(elem => elem.classList.add('hidden'));
   
-  // Transition focus area
+  // Transition to target layout container
   const target = document.getElementById(`view-${view}`);
   if (target) target.classList.remove('hidden');
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  // Custom screen actions
+  // Custom screen rendering triggers
   if (view === 'home') renderHomepage();
   else if (view === 'catalog') renderCatalog();
   else if (view === 'cart') renderCart();
@@ -118,7 +118,7 @@ function navigateTo(view, detailsId = null) {
 
 // --- SCREEN RENDERING LOGIC ---
 
-// 1. Home
+// 1. Home Screen
 function renderHomepage() {
   const catGrid = document.getElementById('home-categories-grid');
   catGrid.innerHTML = state.categories.map(cat => `
@@ -132,7 +132,7 @@ function renderHomepage() {
   featGrid.innerHTML = hotTech.map(p => renderProductCardHTML(p)).join('');
 }
 
-// Helper card rendering
+// Helper: Product Card Builder
 function renderProductCardHTML(p) {
   const discount = Math.round(((p.mrp - p.price) / p.mrp) * 100);
   const emiVal = Math.round(p.price / 12);
@@ -145,8 +145,6 @@ function renderProductCardHTML(p) {
 
   return `
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden p-4 relative group flex flex-col justify-between hover:shadow-lg transition duration-200">
-      
-      <!-- Top Badges -->
       <div class="flex justify-between items-center mb-3">
         <span class="bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 text-[10px] font-bold px-2 py-0.5 rounded-full">${discount}% OFF</span>
         <button onclick="toggleWishlist('${p._id}', event)" class="text-slate-400 hover:text-red-500 transition">
@@ -154,23 +152,19 @@ function renderProductCardHTML(p) {
         </button>
       </div>
 
-      <!-- Image Area -->
       <div onclick="navigateTo('product-details', '${p._id}')" class="h-36 w-full flex items-center justify-center cursor-pointer mb-3 max-h-[144px]">
         <img src="${p.images[0]}" alt="${p.name}" class="max-h-full max-w-full object-contain rounded-xl transform group-hover:scale-105 transition duration-300">
       </div>
 
-      <!-- Detail details -->
       <div class="space-y-1 flex-1 flex flex-col justify-end">
         <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">${p.brand}</span>
         <h4 onclick="navigateTo('product-details', '${p._id}')" class="font-bold text-sm leading-tight text-slate-800 dark:text-white cursor-pointer hover:text-blue-500 line-clamp-1">${p.name}</h4>
         
-        <!-- Ratings -->
         <div class="flex items-center gap-1.5 text-xs">
           <div class="flex">${ratingStars}</div>
           <span class="text-slate-400 text-[10px]">(${p.ratings?.count || 12})</span>
         </div>
 
-        <!-- Prices -->
         <div class="pt-2">
           <div class="text-xs text-slate-400 line-through">MRP ₹${p.mrp.toLocaleString('en-IN')}</div>
           <div class="flex items-baseline gap-2">
@@ -181,7 +175,6 @@ function renderProductCardHTML(p) {
         </div>
       </div>
 
-      <!-- Action Footer buttons -->
       <div class="grid grid-cols-2 gap-2 mt-4">
         <button onclick="toggleCompare('${p._id}', event)" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold py-1.5 rounded-xl hover:bg-slate-200 transition">Compare</button>
         <button onclick="addToCart('${p._id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold py-1.5 rounded-xl transition">Buy</button>
@@ -190,7 +183,7 @@ function renderProductCardHTML(p) {
   `;
 }
 
-// 2. Catalog rendering with selector integration
+// 2. Catalog View Setup
 function renderCatalog() {
   const catFilter = document.getElementById('filter-category');
   catFilter.innerHTML = '<option value="">All Categories</option>' + 
@@ -397,7 +390,7 @@ function renderCart() {
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center space-y-4 shadow-sm">
         <i class="fa-solid fa-basket-shopping text-4xl text-slate-300"></i>
         <h3 class="font-bold text-lg">Your Cart is Empty</h3>
-        <p class="text-slate-500 text-sm">Add some amazing tech gears on catalog directory.</p>
+        <p class="text-slate-500 text-sm">Add some amazing tech gears from the catalog.</p>
         <button onclick="navigateTo('catalog')" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs px-6 py-2.5 rounded-xl transition">Shop Now</button>
       </div>
     `;

@@ -2,28 +2,51 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const path = require('path');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { User, Product, Order } = require('./models/Schemas');
+const { User, Product, Order } = require('./schemas');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middleware
-app.use(cors());
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+// Configure CORS for your Netlify and local testing origins
+const allowedOrigins = [
+  'https://team-hashira.netlify.app',
+  'http://localhost:3000',
+  'http://127.0.0.1:5500',
+  'http://localhost:8888'
+];
 
-// DB Connection
-mongoose.connect(process.env.MONGODB_URI)
+app.use(cors({
+  origin: function (origin, callback) {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) === -1) {
+      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
+    }
+    return callback(null, true);
+  },
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+app.use(express.json());
+
+// Database Connection
+const mongoURI = process.env.MONGODB_URI;
+if (!mongoURI) {
+  console.error("Critical Error: MONGODB_URI environment variable is not defined.");
+  process.exit(1);
+}
+
+mongoose.connect(mongoURI)
   .then(() => {
-    console.log('Connected to MongoDB.');
+    console.log('Connected to MongoDB database.');
     seedProducts();
   })
   .catch(err => console.error('Database connection error:', err));
 
-// Auto-seed Default Indian Electronics Catalog
+// --- AUTO-SEED DATABASE ON INITIALIZATION ---
 async function seedProducts() {
   try {
     const count = await Product.countDocuments();
@@ -104,7 +127,7 @@ async function seedProducts() {
       },
       {
         name: "boAt Nirvana 751", price: 2499, mrp: 7990, category: "Headphones", brand: "boAt",
-        description: "Affordable over-ear active noise cancellation headphone delivering signatures deep bass.",
+        description: "Affordable over-ear active noise cancellation headphone delivering signature deep bass.",
         images: ["https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=600&q=80"],
         stock: 50, colors: ["Active Black", "Gunmetal Grey"], storage: [],
         features: ["Hybrid ANC (up to 33dB)", "ASAP fast charge", "65 Hours battery life"],
@@ -183,12 +206,12 @@ async function seedProducts() {
   }
 }
 
-// Auth Middleware
+// --- SECURE AUTHORIZATION MIDDLEWARES ---
 const auth = async (req, res, next) => {
   try {
     const token = req.header('Authorization')?.replace('Bearer ', '');
     if (!token) throw new Error();
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret');
     const user = await User.findById(decoded.id);
     if (!user) throw new Error();
     req.user = user;
@@ -207,7 +230,7 @@ const adminAuth = async (req, res, next) => {
   });
 };
 
-// --- AUTH API ROUTES ---
+// --- API AUTHENTICATION ENDPOINTS ---
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { name, email, password, isAdminCode } = req.body;
@@ -215,11 +238,11 @@ app.post('/api/auth/register', async (req, res) => {
     if (existing) return res.status(400).json({ error: 'Email already registered.' });
 
     const hashedPassword = await bcrypt.hash(password, 8);
-    const role = isAdminCode === "ADMIN123" ? "admin" : "user"; // Hidden/simple dashboard trigger code for setup
+    const role = isAdminCode === "ADMIN123" ? "admin" : "user";
     const user = new User({ name, email, password: hashedPassword, role });
     await user.save();
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '7d' });
     res.status(201).json({ user: { id: user._id, name: user.name, email: user.email, role: user.role }, token });
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -235,14 +258,14 @@ app.post('/api/auth/login', async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ error: 'Invalid login credentials' });
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '7d' });
     res.json({ user: { id: user._id, name: user.name, email: user.email, role: user.role }, token });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// --- PRODUCT API ROUTES ---
+// --- PRODUCT CATALOG ENDPOINTS ---
 app.get('/api/products', async (req, res) => {
   try {
     const { category, brand, minPrice, maxPrice, search, sort } = req.query;
@@ -343,7 +366,7 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
-// --- CART & WISHLIST ROUTES (USER ONLY) ---
+// --- CART ENDPOINTS ---
 app.post('/api/cart', auth, async (req, res) => {
   try {
     const { productId, quantity, color, storage } = req.body;
@@ -405,21 +428,20 @@ app.delete('/api/cart/:itemId', auth, async (req, res) => {
   }
 });
 
-// --- ORDERS API ROUTES ---
+// --- ORDERS ENDPOINTS ---
 app.post('/api/orders', async (req, res) => {
   try {
     const { guestDetails, items, shippingAddress, paymentMethod, totals } = req.body;
     let userId = null;
 
-    // Optional user parsing if token present
     const authHeader = req.header('Authorization');
     if (authHeader) {
       try {
         const token = authHeader.replace('Bearer ', '');
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret');
         userId = decoded.id;
       } catch (e) {
-        // Continue as guest
+        // Fallback to guest order
       }
     }
 
@@ -442,14 +464,12 @@ app.post('/api/orders', async (req, res) => {
 
     await order.save();
 
-    // Adjust inventory levels
     for (let item of items) {
       await Product.findByIdAndUpdate(item.product, {
         $inc: { stock: -item.quantity }
       });
     }
 
-    // Clear cart if registered user
     if (userId) {
       await User.findByIdAndUpdate(userId, { $set: { cart: [] } });
     }
@@ -469,7 +489,7 @@ app.get('/api/orders/my-orders', auth, async (req, res) => {
   }
 });
 
-// --- ADMIN CONTROL ANALYTICS ---
+// --- ADMIN SYSTEM ANALYTICS ---
 app.get('/api/admin/stats', adminAuth, async (req, res) => {
   try {
     const totalOrders = await Order.countDocuments();
@@ -504,11 +524,6 @@ app.put('/api/admin/orders/:id', adminAuth, async (req, res) => {
   }
 });
 
-// Root path fallback
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
 app.listen(PORT, () => {
-  console.log(`Server executing seamlessly on port ${PORT}`);
+  console.log(`Backend API live on port ${PORT}`);
 });

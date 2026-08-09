@@ -1,7 +1,7 @@
 {
-  "name": "hashira-ecommerce",
+  "name": "hashira-backend",
   "version": "1.0.0",
-  "description": "Premium electronics shopping platform hashira",
+  "description": "Headless Node/Express API backend for hashira",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

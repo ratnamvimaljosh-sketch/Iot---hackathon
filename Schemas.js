@@ -1,4 +1,3 @@
-//schemas.js
 const mongoose = require('mongoose');
 
 // User Schema

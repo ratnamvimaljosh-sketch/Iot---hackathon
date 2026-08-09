@@ -1,4 +1,7 @@
-// --- CENTRAL APPLICATION STATE ---
+// --- UPDATE THIS URL TO YOUR LIVE RENDER BACKEND URL ---
+const RENDER_BACKEND_URL = "https://team-hashira.onrender.com/";
+
+// --- STATE MANAGEMENT ENGINE ---
 const state = {
   currentView: 'home',
   products: [],
@@ -19,7 +22,10 @@ if (localStorage.getItem('user')) {
   state.currentUser = JSON.parse(localStorage.getItem('user'));
 }
 
-const API_BASE = window.location.origin;
+// Dynamically select target backend
+const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:3000'
+  : RENDER_BACKEND_URL;
 
 // Initialize components on load
 document.addEventListener('DOMContentLoaded', async () => {
@@ -149,7 +155,7 @@ function renderProductCardHTML(p) {
       </div>
 
       <!-- Image Area -->
-      <div onclick="navigateTo('product-details', '${p._id}')" class="h-36 w-full flex items-center justify-center cursor-pointer mb-3">
+      <div onclick="navigateTo('product-details', '${p._id}')" class="h-36 w-full flex items-center justify-center cursor-pointer mb-3 max-h-[144px]">
         <img src="${p.images[0]}" alt="${p.name}" class="max-h-full max-w-full object-contain rounded-xl transform group-hover:scale-105 transition duration-300">
       </div>
 
@@ -331,7 +337,7 @@ async function renderProductDetails(id) {
           <button onclick="addProductFromDetailToCart()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition text-sm">Add to Cart Bag</button>
         </div>
 
-        <!-- Technical specifications matrix -->
+        <!-- Specs Details Grid -->
         <div class="pt-4 border-t border-slate-100 dark:border-slate-800">
           <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Technical Matrix</h4>
           <div>${specRows || '<p class="text-xs text-slate-400">Universal specifications apply.</p>'}</div>

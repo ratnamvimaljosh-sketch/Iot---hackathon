@@ -11,6 +11,7 @@ const PORT = process.env.PORT || 3000;
 
 // Configure CORS for your Netlify and local testing origins
 const allowedOrigins = [
+  'https://webhosting-o4dapp.up.railway.app/ratnamvimaljosh-hack'
   'https://team-hashira.netlify.app',
   'http://localhost:3000',
   'http://127.0.0.1:5500',
